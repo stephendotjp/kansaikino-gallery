@@ -32,6 +32,9 @@ button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:2p
 button:disabled{opacity:.5;cursor:wait}
 .ghost{background:transparent;border:1px solid #3a352f;color:var(--ink)}
 ul.keys{list-style:none;padding:0;margin:18px 0 0;color:var(--dim);font-size:14px;display:grid;gap:4px}
+#themes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#themes button{min-height:36px;padding:0 12px;font-size:14px}
+#themes button.on{background:var(--ink);color:#111;border-color:var(--ink)}
 ul.keys kbd{font:600 12px Inter;background:#2a2622;color:var(--ink);border-radius:4px;padding:1px 6px;margin-right:6px}
 #modal .card{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;max-width:520px}
 #modal img{width:100%;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
@@ -51,10 +54,12 @@ ul.keys kbd{font:600 12px Inter;background:#2a2622;color:var(--ink);border-radiu
     <h1>Kansai Kino</h1>
     <p class="sub">The chirashi gallery. Walk up to a flyer to view its listing.</p>
     <button id="go" disabled>Loading gallery…</button>
+    <div id="themes" role="group" aria-label="Theme"></div>
     <ul class="keys" id="keys">
       <li><kbd>W A S D</kbd>walk &nbsp; <kbd>Shift</kbd>run &nbsp; <kbd>Space</kbd>jump</li>
       <li><kbd>Mouse</kbd>look around</li>
       <li><kbd>E</kbd>or click a flyer to view it &nbsp; <kbd>Esc</kbd>pause</li>
+      <li><kbd>T</kbd>change theme</li>
       <li>On a phone: drag left side to walk, right side to look, tap a flyer.</li>
     </ul>
   </div>
@@ -95,7 +100,7 @@ const cv=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0c0b);scene.fog=new THREE.Fog(0x0d0c0b,14,34);
-const cam=new THREE.PerspectiveCamera(70,1,.05,60);cam.rotation.order='YXZ';
+const cam=new THREE.PerspectiveCamera(70,1,.05,400);cam.rotation.order='YXZ';
 const EYE=1.65;cam.position.set(0,EYE,4.5);
 let yaw=0,pitch=0;
 const meshes=[];
@@ -104,14 +109,14 @@ let RX=12;const RZ=7,RH=5,SP=2.75;
 function build(){
  // 4 flyers on the end walls, the rest along the two long walls; the room grows to fit
  const nL=Math.ceil(Math.max(0,items.length-4)/2);RX=Math.max(12,(nL-1)*SP/2+1.75);
- scene.add(new THREE.HemisphereLight(0xfff1dd,0x1a1410,.55));
- for(let x=-RX+4;x<RX;x+=8){const l=new THREE.PointLight(0xffe2b8,.55,16);l.position.set(x,4.4,0);scene.add(l)}
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*2),new THREE.MeshStandardMaterial({map:woodTex(),roughness:.38,metalness:.05}));floor.rotation.x=-Math.PI/2;scene.add(floor);
- const ceil=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*2),new THREE.MeshLambertMaterial({color:0x161412}));ceil.rotation.x=Math.PI/2;ceil.position.y=RH;scene.add(ceil);
- const wm=new THREE.MeshLambertMaterial({color:0x3a3530});
+ R.hemi=new THREE.HemisphereLight(0xfff1dd,0x1a1410,.55);scene.add(R.hemi);
+ for(let x=-RX+4;x<RX;x+=8){const l=new THREE.PointLight(0xffe2b8,.55,16);l.position.set(x,4.4,0);scene.add(l);R.lamps.push(l)}
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*2),new THREE.MeshStandardMaterial({map:woodTex(),roughness:.38,metalness:.05}));floor.rotation.x=-Math.PI/2;scene.add(floor);R.floor=floor;R.wood=floor.material.map;
+ const ceil=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*2),new THREE.MeshLambertMaterial({color:0x161412}));ceil.rotation.x=Math.PI/2;ceil.position.y=RH;scene.add(ceil);R.ceil=ceil;
+ const wm=new THREE.MeshLambertMaterial({color:0x3a3530});R.wm=wm;
  [[0,-RZ,0,RX*2],[0,RZ,Math.PI,RX*2],[-RX,0,Math.PI/2,RZ*2],[RX,0,-Math.PI/2,RZ*2]].forEach(([x,z,ry,w])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,RH),wm);m.position.set(x,RH/2,z);m.rotation.y=ry;scene.add(m);const b=new THREE.Mesh(new THREE.BoxGeometry(w,.14,.03),new THREE.MeshLambertMaterial({color:0x1a1715}));b.position.set(x,.07,z);b.rotation.y=ry;b.translateZ(.015);scene.add(b)});
  const strip=new THREE.MeshBasicMaterial({color:0xfff0d8});
- [-5.6,5.6].forEach(z=>{const s=new THREE.Mesh(new THREE.BoxGeometry(RX*2-1,.04,.08),strip);s.position.set(0,RH-.03,z);scene.add(s)});
+ [-5.6,5.6].forEach(z=>{const s=new THREE.Mesh(new THREE.BoxGeometry(RX*2-1,.04,.08),strip);s.position.set(0,RH-.03,z);scene.add(s);R.strips.push(s)});
  // bench
  const bm=new THREE.MeshStandardMaterial({color:0x2b1d14,roughness:.6}),lm=new THREE.MeshStandardMaterial({color:0x111111,roughness:.4,metalness:.6});
  const seat=new THREE.Mesh(new THREE.BoxGeometry(3,.08,.6),bm);seat.position.set(0,.45,0);scene.add(seat);
@@ -123,6 +128,7 @@ function build(){
  const pool=poolTex();
  const spots=[];[-3,3].forEach(z=>{spots.push([-RX,z,Math.PI/2]);spots.push([RX,z,-Math.PI/2])});for(let i=0;i<nL;i++){const x=(i-(nL-1)/2)*SP;spots.push([x,-RZ,0]);spots.push([x,RZ,Math.PI])}
  items.forEach((it,i)=>{const s=spots[i];hang(it,s[0],s[1],s[2],pool)});
+ applyTheme();
 }
 const texLoader=new THREE.TextureLoader();
 const frameM=new THREE.MeshStandardMaterial({color:0x0e0d0c,roughness:.35,metalness:.3}),matM=new THREE.MeshLambertMaterial({color:0xefebe4}),lampM=new THREE.MeshStandardMaterial({color:0x1b1a19,metalness:.7,roughness:.3});
@@ -149,7 +155,7 @@ function tryLock(){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=
 go.addEventListener('click',()=>{initAudio();started=true;startEl.style.display='none';ch.style.display='block';if(!isTouch&&lockOK)tryLock()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&started&&!modalOpen&&lockOK&&!isTouch){startEl.style.display='flex';go.textContent='Continue';started=false;ch.style.display='none'}});
 document.addEventListener('pointerlockerror',()=>{lockOK=false});
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&started&&!modalOpen)interact();if(e.code==='Space'&&started&&!modalOpen){e.preventDefault();if(jy===0)vy=4.2}if(e.code==='Escape'&&modalOpen)closeModal()});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&started&&!modalOpen)interact();if(e.code==='KeyT'&&started&&!modalOpen){const k=Object.keys(THEMES);setTheme(k[(k.indexOf(theme)+1)%k.length])}if(e.code==='Space'&&started&&!modalOpen){e.preventDefault();if(jy===0)vy=4.2}if(e.code==='Escape'&&modalOpen)closeModal()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function look(dx,dy,s){yaw-=dx*s;pitch-=dy*s;pitch=Math.max(-1.3,Math.min(1.3,pitch))}
@@ -168,6 +174,80 @@ function interact(){if(!focused||modalOpen)return;const it=focused;modalOpen=tru
 function closeModal(){modal.style.display='none';modalOpen=false;if(!isTouch&&lockOK)tryLock()}
 $('mX').addEventListener('click',closeModal);
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
+
+// ---------- themes ----------
+// A theme recolours the room and adds scenery. Open-air themes hide the ceiling so scenery shows above the walls.
+const R={lamps:[],strips:[]};let theme='kyoto',decor=null,tick=null;
+function inst(geo,mat,n,fn){const m=new THREE.InstancedMesh(geo,mat,n),o=new THREE.Object3D();for(let i=0;i<n;i++){o.rotation.set(0,0,0);o.scale.set(1,1,1);fn(o,i);o.updateMatrix();m.setMatrixAt(i,o.matrix)}m.frustumCulled=false;return m}
+// random spot outside the room, min..max metres beyond a wall
+function ring(r,min,max){const d=min+r()*(max-min);return r()<.7?[(r()*2-1)*(RX+max),(r()<.5?-1:1)*(RZ+d)]:[(r()<.5?-1:1)*(RX+d),(r()*2-1)*(RZ+max)]}
+function box(g,mat,w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);g.add(m);return m}
+function winTex(lit){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=rng(97);g.fillStyle='#0a0c14';g.fillRect(0,0,64,64);for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=r()<lit?['#ffe9b0','#cfe4ff','#fff6dc'][r()*3|0]:'#141926';g.fillRect(x*8+2,y*8+2,4,5)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;return t}
+function towers(g,r,n,lit){
+ const mat=new THREE.MeshBasicMaterial({map:winTex(lit),fog:false}),red=new THREE.MeshBasicMaterial({color:0xff2a2a,fog:false});
+ for(let i=0;i<n;i++){const [x,z]=ring(r,12,50),w=6+r()*8,d=6+r()*8,h=14+r()*40,ox=(r()*8|0)/8,oy=(r()*8|0)/8,geo=new THREE.BoxGeometry(w,h,d),uv=geo.attributes.uv;
+  for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*w/16+ox,uv.getY(j)*h/24+oy);
+  const b=new THREE.Mesh(geo,mat);b.position.set(x,h/2,z);g.add(b);
+  if(h>38){const s=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),red);s.position.set(x,h+.4,z);g.add(s)}}
+}
+function kyoto(g,r){
+ const pts=[];for(let i=0;i<450;i++){const [x,z]=ring(r,1.2,16);pts.push([x,z,9+r()*8,(r()-.5)*.1])}
+ g.add(inst(new THREE.CylinderGeometry(.09,.11,1,6),new THREE.MeshLambertMaterial({color:0x6f9a3f}),pts.length,(o,i)=>{const p=pts[i];o.position.set(p[0],p[2]/2,p[1]);o.scale.set(1,p[2],1);o.rotation.z=p[3]}));
+ g.add(inst(new THREE.SphereGeometry(1,6,5),new THREE.MeshLambertMaterial({color:0x3f6b2a}),pts.length,(o,i)=>{const p=pts[i];o.position.set(p[0],p[2]-1.5,p[1]);o.scale.set(1.2,2.6,1.2)}));
+ const moon=new THREE.Mesh(new THREE.SphereGeometry(7,24,16),new THREE.MeshBasicMaterial({color:0xfff2cf,fog:false}));moon.position.set(RX*.3,48,-90);g.add(moon);
+ const red=new THREE.MeshLambertMaterial({color:0xc8321e}),blk=new THREE.MeshLambertMaterial({color:0x1a1512});
+ [-1,1].forEach(s=>{const x=s*RX/2;[-2.6,2.6].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,4.2,14),red);p.position.set(x,2.1,z);g.add(p)});box(g,red,.3,.3,6.2,x,3.45,0);box(g,red,.5,.35,7.2,x,4.3,0);box(g,blk,.62,.14,7.7,x,4.54,0)});
+ const n=Math.floor(RX*2/5);g.add(inst(new THREE.SphereGeometry(.2,10,8),new THREE.MeshBasicMaterial({color:0xffd9a0}),n,(o,i)=>{o.position.set((i-(n-1)/2)*5+2.5,3.7,0);o.scale.y=1.3}));
+}
+function tokyo(g,r){towers(g,r,90,.45)}
+function hokkaido(g,r){
+ const pts=[];for(let i=0;i<280;i++){const [x,z]=ring(r,2.5,45);pts.push([x,z,9+r()*8])}
+ g.add(inst(new THREE.ConeGeometry(1,1,7),new THREE.MeshLambertMaterial({color:0x1f3d2b}),pts.length,(o,i)=>{const [x,z,h]=pts[i];o.position.set(x,h/2+.6,z);o.scale.set(h*.28,h,h*.28)}));
+ g.add(inst(new THREE.ConeGeometry(1,1,7),new THREE.MeshLambertMaterial({color:0xf4f8fc}),pts.length,(o,i)=>{const [x,z,h]=pts[i];o.position.set(x,.65+h*.725,z);o.scale.set(h*.2,h*.55,h*.2)}));
+ const mm=new THREE.MeshBasicMaterial({color:0xaebccd,fog:false});
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2+r(),D=150+r()*40,H=45+r()*35,m=new THREE.Mesh(new THREE.ConeGeometry(60+r()*40,H,5),mm);m.position.set(Math.sin(a)*D,H/2,Math.cos(a)*D);m.rotation.y=r()*3;g.add(m)}
+ const N=2500,pos=new Float32Array(N*3);for(let i=0;i<N;i++){pos[i*3]=(r()*2-1)*RX;pos[i*3+1]=r()*9;pos[i*3+2]=(r()*2-1)*RZ}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const snow=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.07,transparent:true,opacity:.9}));snow.frustumCulled=false;g.add(snow);
+ tick=dt=>{for(let i=0;i<N;i++){let y=pos[i*3+1]-dt*(.7+(i%5)*.12);if(y<0)y+=9;pos[i*3+1]=y}sg.attributes.position.needsUpdate=true};
+}
+function neon(txt,col,vert){
+ const c=document.createElement('canvas');c.width=vert?160:512;c.height=vert?512:160;const g=c.getContext('2d');
+ g.fillStyle='#08080e';g.fillRect(0,0,c.width,c.height);g.shadowColor=col;g.shadowBlur=24;g.strokeStyle=col;g.lineWidth=8;g.strokeRect(12,12,c.width-24,c.height-24);
+ g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+ if(vert){const ch=[...txt],st=Math.min(120,460/ch.length);g.font=`900 ${st*.85}px sans-serif`;ch.forEach((k,i)=>{for(let n=0;n<2;n++)g.fillText(k,80,256+(i-(ch.length-1)/2)*st)})}
+ else{fitFont(g,txt,900,104,'sans-serif',440);for(let n=0;n<2;n++)g.fillText(txt,256,84)}
+ return new THREE.CanvasTexture(c);
+}
+function osaka(g,r){
+ towers(g,r,45,.18);
+ const words=['たこ焼き','ラーメン','串カツ','カラオケ','居酒屋','お好み焼き','喫茶','BAR','寿司','焼肉','うどん','ホルモン'],cols=['#ff3fa4','#3fd8ff','#ffe24a','#7dff6a','#ff6a3f'];let k=0;
+ [-1,1].forEach(s=>{for(let x=-RX+1.5;x<RX-4;k++){const v=r()<.3,w=v?1.1:3+r()*1.6,h=v?3.6:w*160/512;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:neon(words[k%words.length],cols[k%cols.length],v),fog:false}));
+  m.position.set(x+w/2,RH+.15+h/2+(v?0:r()*.8),s*RZ);if(s>0)m.rotation.y=Math.PI;g.add(m);x+=w+.6+r()*1.5}});
+ const n=Math.floor((RX*2-3)/1.5);g.add(inst(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:0xff5533}),n*2,(o,i)=>{o.position.set(-RX+1.5+(i%n)*1.5,4.3,(i<n?-1:1)*(RZ-.35));o.scale.y=1.25}));
+}
+const THEMES={
+ kyoto:{name:'Kyoto',sky:0x1b1530,fog:[16,60],hemi:[0xffe6c4,0x2a1c14,.6],lamp:[0xffc98a],lampI:.6,wall:0x8a7d68,floor:{wood:1},decor:kyoto},
+ tokyo:{name:'Tokyo',sky:0x070a14,fog:[18,70],hemi:[0xcfdcff,0x101318,.5],lamp:[0xdfe8ff],lampI:.55,wall:0x4a4d52,floor:{color:0x23262b,rough:.2,metal:.4},decor:tokyo},
+ hokkaido:{name:'Hokkaido',sky:0xcdd6e0,fog:[10,55],hemi:[0xffffff,0x9aa7b5,.85],lamp:[0xffffff],lampI:.3,wall:0x8c7f6c,floor:{color:0xeef3f8,rough:1,metal:0},decor:hokkaido},
+ osaka:{name:'Osaka',sky:0x0a0612,fog:[16,60],hemi:[0xb9a6ff,0x140a18,.4],lamp:[0xff3fa4,0x3fd8ff],lampI:.8,wall:0x2a2630,floor:{color:0x15151a,rough:.22,metal:.5},decor:osaka},
+ gallery:{name:'Classic',sky:0x0d0c0b,fog:[14,34],hemi:[0xfff1dd,0x1a1410,.55],lamp:[0xffe2b8],lampI:.55,wall:0x3a3530,floor:{wood:1},ceil:1}
+};
+function applyTheme(){
+ const T=THEMES[theme];
+ scene.background.set(T.sky);scene.fog.color.set(T.sky);scene.fog.near=T.fog[0];scene.fog.far=T.fog[1];
+ R.hemi.color.set(T.hemi[0]);R.hemi.groundColor.set(T.hemi[1]);R.hemi.intensity=T.hemi[2];
+ R.lamps.forEach((l,i)=>{l.color.set(T.lamp[i%T.lamp.length]);l.intensity=T.lampI});
+ R.wm.color.set(T.wall);
+ const m=R.floor.material,f=T.floor;m.map=f.wood?R.wood:null;m.color.set(f.wood?0xffffff:f.color);m.roughness=f.wood?.38:f.rough;m.metalness=f.wood?.05:f.metal;m.needsUpdate=true;
+ R.ceil.visible=!!T.ceil;R.strips.forEach(s=>s.visible=!!T.ceil);
+ if(decor){scene.remove(decor);decor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
+ decor=new THREE.Group();tick=null;if(T.decor)T.decor(decor,rng(11));scene.add(decor);
+}
+function setTheme(k){theme=k;document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(R.floor)applyTheme()}
+Object.keys(THEMES).forEach(k=>{const b=document.createElement('button');b.type='button';b.className='ghost';b.dataset.k=k;b.textContent=THEMES[k].name;b.onclick=()=>setTheme(k);$('themes').append(b)});
+setTheme(theme);
 
 // ---------- audio ----------
 let ac=null,nb=null;
@@ -202,6 +282,7 @@ function loop(){
   const nf=hit&&hit.distance<2.8?hit.object.userData.it:null;
   if(nf!==focused){focused=nf;if(nf){promptEl.innerHTML='';const b=document.createElement('b');b.textContent=isTouch?'TAP':'E';promptEl.append(b,document.createTextNode('View “'+nf.en+'” · '+price(nf.p)));promptEl.style.display='block'}else promptEl.style.display='none'}
  }else cam.rotation.set(pitch,yaw,0);
+ if(tick)tick(dt);
  renderer.render(scene,cam);requestAnimationFrame(loop);
 }
 const loadFonts=()=>Promise.race([Promise.all([document.fonts.load('700 22px "Noto Serif JP"','出口'+items.map(i=>i.jp).join('')),document.fonts.load('600 26px Oswald'),document.fonts.load('700 26px Inter')]),new Promise(r=>setTimeout(r,2500))]);
