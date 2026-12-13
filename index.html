@@ -33,7 +33,6 @@ button:disabled{opacity:.5;cursor:wait}
 .ghost{background:transparent;border:1px solid #3a352f;color:var(--ink)}
 ul.keys{list-style:none;padding:0;margin:18px 0 0;color:var(--dim);font-size:14px;display:grid;gap:4px}
 ul.keys kbd{font:600 12px Inter;background:#2a2622;color:var(--ink);border-radius:4px;padding:1px 6px;margin-right:6px}
-.note{font-size:13px;color:#7d766d;margin-top:16px}
 #modal .card{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;max-width:520px}
 #modal img{width:100%;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 #modal h2{font:600 26px/1.1 Oswald,sans-serif;margin:0}
@@ -58,7 +57,6 @@ ul.keys kbd{font:600 12px Inter;background:#2a2622;color:var(--ink);border-radiu
       <li><kbd>E</kbd>or click a flyer to view it &nbsp; <kbd>Esc</kbd>pause</li>
       <li>On a phone: drag left side to walk, right side to look, tap a flyer.</li>
     </ul>
-    <p class="note">Demo: flyers are made-up films with placeholder art.</p>
   </div>
 </div>
 
@@ -81,58 +79,16 @@ ul.keys kbd{font:600 12px Inter;background:#2a2622;color:var(--ink);border-radiu
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const SHOP='https://kansaikino.etsy.com';
-const items=[
- {jp:'港の夜',en:'Harbour Lights',y:1987,p:1800,s:'city',c:['#0b1d3a','#e86a3c','#ffd9a0']},
- {jp:'星の終着駅',en:'Last Stop Among the Stars',y:1991,p:2400,s:'stars',c:['#05051a','#3b1d6e','#f5e9ff']},
- {jp:'鉄の雨',en:'Iron Monsoon',y:1989,p:1500,s:'rain',c:['#1c2326','#46545a','#ff3b30']},
- {jp:'夏の終わりの少年',en:'The Boy at Summer’s End',y:1994,p:2200,s:'sun',c:['#ffb347','#e2543c','#fff4dc']},
- {jp:'ネオン浪人',en:'Neon Ronin',y:1986,p:3200,s:'grid',c:['#12001f','#ff2e88','#4ef3ff']},
- {jp:'深海都市',en:'City Under the Sea',y:1983,p:2800,s:'wave',c:['#062b3d','#0e6b7a','#c8fff4']},
- {jp:'赤い傘',en:'The Red Umbrella',y:1979,p:2600,s:'figure',c:['#efe6d4','#b9ab92','#c1121f']},
- {jp:'月面の恋人',en:'Lovers on the Moon',y:1990,p:1900,s:'moon',c:['#0f1838','#2a3b74','#fdf3c4']},
- {jp:'狐の嫁入り',en:'The Fox’s Wedding',y:1985,p:3500,s:'bamboo',c:['#e9d8a6','#94b073','#c0392b']},
- {jp:'最後の怪獣',en:'The Last Kaiju',y:1977,p:4200,s:'kaiju',c:['#f2c14e','#d1495b','#1a1a1a']},
- {jp:'東京ハイウェイ',en:'Tokyo Highway Run',y:1988,p:2100,s:'grid',c:['#1a0b2e','#f77f00','#fcbf49']},
- {jp:'白い迷宮',en:'White Labyrinth',y:1992,p:1700,s:'maze',c:['#f4f4f0','#cfd6d9','#1d3557']},
- {jp:'竹林の剣',en:'Blade of the Bamboo Grove',y:1981,p:3900,s:'bamboo',c:['#0f2417','#2d6a4f','#f1faee']},
- {jp:'夕焼けロボット',en:'Sunset Robot',y:1996,p:2300,s:'sun',c:['#3d1f5c','#ff7b54','#ffe5b4']}
-];
-items.forEach(i=>i.url=SHOP);
+let items=[];
+const price=p=>'$'+p.toFixed(2);
+const detail=it=>[it.y,it.d].filter(Boolean).join(' · ');
 
-// ---------- poster art ----------
-const W=512,H=724;
+// ---------- textures ----------
 function rng(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
 function fitFont(g,txt,weight,size,family,max){let s=size;do{g.font=`${weight} ${s}px ${family}`;s-=2}while(g.measureText(txt).width>max&&s>14)}
-const motif={
- sun(g,p,r){g.fillStyle=p.c[2];g.beginPath();g.arc(W/2,400,150,0,7);g.fill();g.fillStyle=p.c[1];for(let i=0;i<6;i++)g.fillRect(0,420+i*22,W,4+i*2);g.fillStyle='rgba(20,10,20,.85)';g.beginPath();g.moveTo(0,600);for(let x=0;x<=W;x+=32)g.lineTo(x,520+r()*60);g.lineTo(W,H);g.lineTo(0,H);g.fill()},
- city(g,p,r){g.fillStyle=p.c[2];g.globalAlpha=.25;g.beginPath();g.arc(360,260,70,0,7);g.fill();g.globalAlpha=1;let x=0;while(x<W){const w=30+r()*50,h=120+r()*260;g.fillStyle='#080a14';g.fillRect(x,600-h,w,h+200);g.fillStyle=p.c[2];for(let wy=600-h+10;wy<590;wy+=14)for(let wx=x+5;wx<x+w-6;wx+=10)if(r()>.6)g.fillRect(wx,wy,4,6);x+=w+2}g.fillStyle='rgba(255,200,140,.25)';for(let i=0;i<40;i++)g.fillRect(r()*W,605+r()*20,20+r()*40,2)},
- stars(g,p,r){g.fillStyle='#fff';for(let i=0;i<260;i++){g.globalAlpha=r();g.fillRect(r()*W,r()*H,r()*2.4,r()*2.4)}g.globalAlpha=1;g.strokeStyle=p.c[2];g.lineWidth=3;g.beginPath();g.moveTo(-20,640);g.bezierCurveTo(150,560,300,420,560,230);g.stroke();for(let t=0;t<1;t+=.04){const x=-20+t*580,y=640-t*410-Math.sin(t*3)*30;g.fillStyle='rgba(255,240,200,.9)';g.fillRect(x,y,5,5)}},
- rain(g,p,r){g.strokeStyle='rgba(200,220,230,.35)';g.lineWidth=1.5;for(let i=0;i<220;i++){const x=r()*W*1.3,y=r()*H;g.beginPath();g.moveTo(x,y);g.lineTo(x-14,y+40);g.stroke()}g.fillStyle='#0a0c0d';g.fillRect(170,330,170,280);g.fillRect(150,300,210,40);g.fillStyle=p.c[2];g.beginPath();g.arc(255,330,18,0,7);g.fill()},
- grid(g,p,r){g.fillStyle=p.c[1];g.beginPath();g.arc(W/2,430,130,Math.PI,0);g.fill();g.strokeStyle=p.c[2];g.lineWidth=2;for(let i=0;i<14;i++){const y=430+i*i*1.6;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(W/2+i*8,430);g.lineTo(W/2+i*70,H);g.stroke()}},
- wave(g,p,r){for(let b=0;b<9;b++){g.fillStyle=b%2?p.c[1]:p.c[0];g.globalAlpha=.9;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=8)g.lineTo(x,300+b*40+Math.sin(x/40+b)*16);g.lineTo(W,H);g.fill()}g.globalAlpha=1;g.fillStyle=p.c[2];for(let i=0;i<30;i++){g.beginPath();g.arc(r()*W,200+r()*350,2+r()*6,0,7);g.globalAlpha=.5;g.fill()}g.globalAlpha=1},
- figure(g,p,r){g.fillStyle=p.c[2];g.beginPath();g.arc(256,380,120,Math.PI,0);g.fill();g.fillRect(253,380,6,170);g.fillStyle='#1b1b1b';g.beginPath();g.arc(256,470,22,0,7);g.fill();g.beginPath();g.moveTo(226,495);g.lineTo(286,495);g.lineTo(300,600);g.lineTo(212,600);g.fill()},
- moon(g,p,r){g.fillStyle='#fff';for(let i=0;i<120;i++){g.globalAlpha=r()*.8;g.fillRect(r()*W,r()*H,1.5,1.5)}g.globalAlpha=1;g.fillStyle=p.c[2];g.beginPath();g.arc(256,360,150,0,7);g.fill();g.fillStyle=p.c[0];g.beginPath();g.arc(310,320,130,0,7);g.fill();g.fillStyle='#0a0a14';g.beginPath();g.ellipse(256,640,300,70,0,0,7);g.fill();[[226,560],[280,560]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,12,0,7);g.fill();g.fillRect(x-10,y+10,20,40)})},
- bamboo(g,p,r){for(let i=0;i<14;i++){const x=r()*W,w=10+r()*16;g.fillStyle=p.c[1];g.globalAlpha=.55+r()*.45;g.fillRect(x,0,w,H);g.fillStyle='rgba(0,0,0,.35)';for(let y=r()*80;y<H;y+=70+r()*30)g.fillRect(x-2,y,w+4,4)}g.globalAlpha=1;g.fillStyle=p.c[2];g.beginPath();g.arc(256,420,46,0,7);g.fill()},
- kaiju(g,p,r){g.fillStyle=p.c[2];g.beginPath();g.moveTo(140,H);g.lineTo(170,380);g.lineTo(200,300);g.lineTo(250,260);g.lineTo(310,270);g.lineTo(330,320);g.lineTo(290,340);g.lineTo(300,420);g.lineTo(380,H);g.fill();for(let i=0;i<6;i++){g.beginPath();g.moveTo(180+i*8,380-i*30);g.lineTo(150+i*8,360-i*32);g.lineTo(186+i*8,350-i*30);g.fill()}let x=0;while(x<W){const w=20+r()*40,h=40+r()*120;g.fillRect(x,H-120-h,w,h+200);x+=w+4}g.fillStyle='#fff';g.fillRect(300,285,10,6)},
- maze(g,p,r){g.strokeStyle=p.c[2];g.lineWidth=6;for(let i=0;i<10;i++){const s=40+i*40;g.save();g.translate(256,400);g.rotate(i*.08);g.strokeRect(-s/2,-s/2,s,s);g.restore()}g.fillStyle=p.c[2];g.beginPath();g.arc(256,400,8,0,7);g.fill()}
-};
-function poster(p,idx){
- const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),r=rng(idx*977+13);
- const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,p.c[0]);gr.addColorStop(1,p.c[1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
- motif[p.s](g,p,r);
- g.textAlign='center';g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=10;
- g.fillStyle=p.c[2];fitFont(g,p.jp,900,78,'"Noto Serif JP",serif',W-50);g.fillText(p.jp,W/2,118);
- fitFont(g,p.en.toUpperCase(),600,26,'Oswald,sans-serif',W-70);g.fillText(p.en.toUpperCase(),W/2,160);g.shadowBlur=0;
- g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,H-128,W,128);
- g.fillStyle='#fff';g.font='700 26px "Noto Serif JP",serif';g.fillText(p.y+'年 全国ロードショー',W/2,H-84);
- g.fillStyle='rgba(255,255,255,.45)';for(let i=0;i<4;i++){const w=200+r()*200;g.fillRect(W/2-w/2,H-62+i*12,w,5)}
- for(let i=0;i<5000;i++){g.fillStyle=r()>.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.07)';g.fillRect(r()*W,r()*H,1.5,1.5)}
- return c;
-}
-function placard(p){const c=document.createElement('canvas');c.width=360;c.height=180;const g=c.getContext('2d');g.fillStyle='#f3efe8';g.fillRect(0,0,360,180);g.fillStyle='#161412';fitFont(g,p.en,'700',28,'Inter,sans-serif',320);g.fillText(p.en,20,46);g.font='700 22px "Noto Serif JP",serif';g.fillStyle='#4a443d';g.fillText(p.jp,20,80);g.font='400 18px Inter,sans-serif';g.fillText(p.y+'  ·  B5 chirashi  ·  original',20,112);g.fillStyle='#c1121f';g.font='700 24px Inter,sans-serif';g.fillText('¥'+p.p.toLocaleString(),20,152);return c}
+function placard(p){const c=document.createElement('canvas');c.width=360;c.height=180;const g=c.getContext('2d');g.fillStyle='#f3efe8';g.fillRect(0,0,360,180);g.fillStyle='#161412';fitFont(g,p.en,'700',28,'Inter,sans-serif',320);g.fillText(p.en,20,46);g.font='700 22px "Noto Serif JP",serif';g.fillStyle='#4a443d';g.fillText(p.jp,20,80);g.font='400 18px Inter,sans-serif';fitFont(g,detail(p),'400',18,'Inter,sans-serif',320);g.fillText(detail(p),20,112);g.fillStyle='#c1121f';g.font='700 24px Inter,sans-serif';g.fillText(price(p.p),20,152);return c}
 function poolTex(){const c=document.createElement('canvas');c.width=256;c.height=320;const g=c.getContext('2d');const gr=g.createRadialGradient(128,90,10,128,140,190);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.5,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,256,320);return new THREE.CanvasTexture(c)}
-function woodTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=rng(7);for(let y=0;y<512;y+=64)for(let x=-(y/64%2)*128;x<512;x+=256){const l=40+r()*18;g.fillStyle=`hsl(26,38%,${l*.5}%)`;g.fillRect(x,y,256,64);g.strokeStyle='rgba(0,0,0,.12)';for(let i=0;i<10;i++){g.beginPath();const yy=y+r()*64;g.moveTo(x,yy);g.bezierCurveTo(x+80,yy+r()*6-3,x+170,yy+r()*6-3,x+256,yy);g.stroke()}g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x,y,256,2);g.fillRect(x,y,2,64)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(8,5);return t}
+function woodTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=rng(7);for(let y=0;y<512;y+=64)for(let x=-(y/64%2)*128;x<512;x+=256){const l=40+r()*18;g.fillStyle=`hsl(26,38%,${l*.5}%)`;g.fillRect(x,y,256,64);g.strokeStyle='rgba(0,0,0,.12)';for(let i=0;i<10;i++){g.beginPath();const yy=y+r()*64;g.moveTo(x,yy);g.bezierCurveTo(x+80,yy+r()*6-3,x+170,yy+r()*6-3,x+256,yy);g.stroke()}g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x,y,256,2);g.fillRect(x,y,2,64)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(RX*2/3,5);return t}
 
 // ---------- scene ----------
 const cv=document.getElementById('c');
@@ -143,11 +99,13 @@ const cam=new THREE.PerspectiveCamera(70,1,.05,60);cam.rotation.order='YXZ';
 const EYE=1.65;cam.position.set(0,EYE,4.5);
 let yaw=0,pitch=0;
 const meshes=[];
-const RX=12,RZ=7,RH=5;
+let RX=12;const RZ=7,RH=5,SP=2.75;
 
 function build(){
+ // 4 flyers on the end walls, the rest along the two long walls; the room grows to fit
+ const nL=Math.ceil(Math.max(0,items.length-4)/2);RX=Math.max(12,(nL-1)*SP/2+1.75);
  scene.add(new THREE.HemisphereLight(0xfff1dd,0x1a1410,.55));
- [-8,0,8].forEach(x=>{const l=new THREE.PointLight(0xffe2b8,.55,16);l.position.set(x,4.4,0);scene.add(l)});
+ for(let x=-RX+4;x<RX;x+=8){const l=new THREE.PointLight(0xffe2b8,.55,16);l.position.set(x,4.4,0);scene.add(l)}
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*2),new THREE.MeshStandardMaterial({map:woodTex(),roughness:.38,metalness:.05}));floor.rotation.x=-Math.PI/2;scene.add(floor);
  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*2),new THREE.MeshLambertMaterial({color:0x161412}));ceil.rotation.x=Math.PI/2;ceil.position.y=RH;scene.add(ceil);
  const wm=new THREE.MeshLambertMaterial({color:0x3a3530});
@@ -163,17 +121,19 @@ function build(){
  const ex=new THREE.Mesh(new THREE.PlaneGeometry(.8,.3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(ec)}));ex.position.set(RX-.02,3.6,0);ex.rotation.y=-Math.PI/2;scene.add(ex);
  // hang flyers
  const pool=poolTex();
- const spots=[];[-9,-4.5,0,4.5,9].forEach(x=>{spots.push([x,-RZ,0]);spots.push([x,RZ,Math.PI])});[-3,3].forEach(z=>{spots.push([-RX,z,Math.PI/2]);spots.push([RX,z,-Math.PI/2])});
- spots.forEach((s,i)=>hang(items[i%items.length],i,s[0],s[1],s[2],pool));
+ const spots=[];[-3,3].forEach(z=>{spots.push([-RX,z,Math.PI/2]);spots.push([RX,z,-Math.PI/2])});for(let i=0;i<nL;i++){const x=(i-(nL-1)/2)*SP;spots.push([x,-RZ,0]);spots.push([x,RZ,Math.PI])}
+ items.forEach((it,i)=>{const s=spots[i];hang(it,s[0],s[1],s[2],pool)});
 }
+const texLoader=new THREE.TextureLoader();
 const frameM=new THREE.MeshStandardMaterial({color:0x0e0d0c,roughness:.35,metalness:.3}),matM=new THREE.MeshLambertMaterial({color:0xefebe4}),lampM=new THREE.MeshStandardMaterial({color:0x1b1a19,metalness:.7,roughness:.3});
-function hang(it,idx,x,z,ry,pool){
+function hang(it,x,z,ry,pool){
  const gp=new THREE.Group();gp.position.set(x,0,z);gp.rotation.y=ry;scene.add(gp);
  const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,3.2),new THREE.MeshBasicMaterial({map:pool,color:0xffd7a1,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}));pl.position.set(0,1.95,.006);gp.add(pl);
  const fr=new THREE.Mesh(new THREE.BoxGeometry(1.08,1.47,.05),frameM);fr.position.set(0,1.65,.03);gp.add(fr);
  const mt=new THREE.Mesh(new THREE.PlaneGeometry(1,1.39),matM);mt.position.set(0,1.65,.057);gp.add(mt);
- it.canvas=poster(it,idx);const tex=new THREE.CanvasTexture(it.canvas);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
- const ps=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.27),new THREE.MeshBasicMaterial({map:tex}));ps.position.set(0,1.65,.059);ps.userData.it=it;gp.add(ps);meshes.push(ps);
+ const ps=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.27),new THREE.MeshBasicMaterial({color:0x26221e}));ps.position.set(0,1.65,.059);ps.userData.it=it;gp.add(ps);meshes.push(ps);
+ // fit the photo inside the frame without cropping
+ texLoader.load(it.img,tex=>{tex.anisotropy=renderer.capabilities.getMaxAnisotropy();const a=tex.image.width/tex.image.height,B=.9/1.27;if(a>B)ps.scale.y=B/a;else ps.scale.x=a/B;ps.material.map=tex;ps.material.color.set(0xffffff);ps.material.needsUpdate=true});
  const pc=new THREE.Mesh(new THREE.PlaneGeometry(.34,.17),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(placard(it)),color:0xd8d2c8}));pc.position.set(.82,1.25,.008);gp.add(pc);
  const lp=new THREE.Mesh(new THREE.BoxGeometry(.5,.06,.12),lampM);lp.position.set(0,2.78,.2);gp.add(lp);
  const arm=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.2),lampM);arm.position.set(0,2.78,.1);gp.add(arm);
@@ -204,7 +164,7 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedT
 cv.addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===mvId){mvId=null;mv={x:0,y:0}}else if(t.identifier===lkId){if(tap&&tap.m<10&&performance.now()-tap.t<300)interact();lkId=null}}});
 
 function interact(){if(!focused||modalOpen)return;const it=focused;modalOpen=true;if(locked)document.exitPointerLock();
- $('mImg').src=it.canvas.toDataURL('image/jpeg',.85);$('mImg').alt=it.en+' flyer';$('mT').textContent=it.en;$('mJ').textContent=it.jp;$('mD').textContent=it.y+' · B5 chirashi · original Japanese release';$('mP').textContent='¥'+it.p.toLocaleString();$('mL').href=it.url;modal.style.display='flex';promptEl.style.display='none'}
+ $('mImg').src=it.img;$('mImg').alt=it.en+' flyer';$('mT').textContent=it.en;$('mJ').textContent=it.jp;$('mD').textContent=detail(it);$('mP').textContent=price(it.p);$('mL').href=it.url;modal.style.display='flex';promptEl.style.display='none'}
 function closeModal(){modal.style.display='none';modalOpen=false;if(!isTouch&&lockOK)tryLock()}
 $('mX').addEventListener('click',closeModal);
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
@@ -239,12 +199,12 @@ function loop(){
   cam.rotation.set(pitch,yaw,Math.sin(phase)*.004);
   ray.setFromCamera(center,cam);const hit=ray.intersectObjects(meshes)[0];
   const nf=hit&&hit.distance<2.8?hit.object.userData.it:null;
-  if(nf!==focused){focused=nf;if(nf){promptEl.innerHTML='';const b=document.createElement('b');b.textContent=isTouch?'TAP':'E';promptEl.append(b,document.createTextNode('View “'+nf.en+'” · ¥'+nf.p.toLocaleString()));promptEl.style.display='block'}else promptEl.style.display='none'}
+  if(nf!==focused){focused=nf;if(nf){promptEl.innerHTML='';const b=document.createElement('b');b.textContent=isTouch?'TAP':'E';promptEl.append(b,document.createTextNode('View “'+nf.en+'” · '+price(nf.p)));promptEl.style.display='block'}else promptEl.style.display='none'}
  }else cam.rotation.set(pitch,yaw,0);
  renderer.render(scene,cam);requestAnimationFrame(loop);
 }
-const fontsReady=Promise.race([Promise.all([document.fonts.load('900 64px "Noto Serif JP"','港の夜出口'),document.fonts.load('600 26px Oswald'),document.fonts.load('700 26px Inter')]),new Promise(r=>setTimeout(r,2500))]);
-fontsReady.catch(()=>{}).then(()=>{build();loop();go.disabled=false;go.textContent='Enter the gallery'});
+const loadFonts=()=>Promise.race([Promise.all([document.fonts.load('700 22px "Noto Serif JP"','出口'+items.map(i=>i.jp).join('')),document.fonts.load('600 26px Oswald'),document.fonts.load('700 26px Inter')]),new Promise(r=>setTimeout(r,2500))]);
+fetch('flyers.json').then(r=>r.json()).then(d=>{items=d;return loadFonts().catch(()=>{})}).then(()=>{build();loop();go.disabled=false;go.textContent='Enter the gallery'}).catch(()=>{go.textContent='Could not load the gallery'});
 }
 </script>
 </body>
