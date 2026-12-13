@@ -52,7 +52,7 @@ ul.keys kbd{font:600 12px Inter;background:#2a2622;color:var(--ink);border-radiu
     <p class="sub">The chirashi gallery. Walk up to a flyer to view its listing.</p>
     <button id="go" disabled>Loading gallery…</button>
     <ul class="keys" id="keys">
-      <li><kbd>W A S D</kbd>walk &nbsp; <kbd>Shift</kbd>stroll faster</li>
+      <li><kbd>W A S D</kbd>walk &nbsp; <kbd>Shift</kbd>run &nbsp; <kbd>Space</kbd>jump</li>
       <li><kbd>Mouse</kbd>look around</li>
       <li><kbd>E</kbd>or click a flyer to view it &nbsp; <kbd>Esc</kbd>pause</li>
       <li>On a phone: drag left side to walk, right side to look, tap a flyer.</li>
@@ -149,7 +149,7 @@ function tryLock(){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=
 go.addEventListener('click',()=>{initAudio();started=true;startEl.style.display='none';ch.style.display='block';if(!isTouch&&lockOK)tryLock()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&started&&!modalOpen&&lockOK&&!isTouch){startEl.style.display='flex';go.textContent='Continue';started=false;ch.style.display='none'}});
 document.addEventListener('pointerlockerror',()=>{lockOK=false});
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&started&&!modalOpen)interact();if(e.code==='Escape'&&modalOpen)closeModal()});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&started&&!modalOpen)interact();if(e.code==='Space'&&started&&!modalOpen){e.preventDefault();if(jy===0)vy=4.2}if(e.code==='Escape'&&modalOpen)closeModal()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function look(dx,dy,s){yaw-=dx*s;pitch-=dy*s;pitch=Math.max(-1.3,Math.min(1.3,pitch))}
@@ -176,7 +176,7 @@ function step(){if(!ac)return;try{const t=ac.currentTime,b=ac.createBufferSource
 
 // ---------- loop ----------
 const ray=new THREE.Raycaster(),center=new THREE.Vector2(0,0),clock=new THREE.Clock();
-let phase=0,lastStep=0;
+let phase=0,lastStep=0,jy=0,vy=0;
 function blocked(x,z){return x>-1.85&&x<1.85&&z>-.65&&z<.65}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
@@ -186,16 +186,17 @@ function loop(){
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-mv.y;
   let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+mv.x;
   const len=Math.hypot(f,s);if(len>1){f/=len;s/=len}
-  const sp=(keys.ShiftLeft||keys.ShiftRight?3.6:2.1)*dt;
+  const sp=(keys.ShiftLeft||keys.ShiftRight?5.5:2.1)*dt;
+  if(vy||jy){jy+=vy*dt;vy-=12*dt;if(jy<=0){jy=0;vy=0;step()}}
   const sy=Math.sin(yaw),cy=Math.cos(yaw);
   const dx=(-sy*f+cy*s)*sp,dz=(-cy*f-sy*s)*sp;
   const p=cam.position,M=.4;
   let nx=Math.max(-RX+M,Math.min(RX-M,p.x+dx));if(!blocked(nx,p.z))p.x=nx;
   let nz=Math.max(-RZ+M,Math.min(RZ-M,p.z+dz));if(!blocked(p.x,nz))p.z=nz;
   const moved=Math.hypot(dx,dz);
-  if(moved>0){phase+=moved*5.2;const k=Math.floor(phase/Math.PI);if(k!==lastStep){lastStep=k;step()}}
+  if(moved>0&&jy===0){phase+=moved*5.2;const k=Math.floor(phase/Math.PI);if(k!==lastStep){lastStep=k;step()}}
   else phase+=(Math.round(phase/Math.PI)*Math.PI-phase)*.15;
-  p.y=EYE+Math.abs(Math.sin(phase))*.045-.02;
+  p.y=EYE+Math.abs(Math.sin(phase))*.045-.02+jy;
   cam.rotation.set(pitch,yaw,Math.sin(phase)*.004);
   ray.setFromCamera(center,cam);const hit=ray.intersectObjects(meshes)[0];
   const nf=hit&&hit.distance<2.8?hit.object.userData.it:null;
