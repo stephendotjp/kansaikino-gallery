@@ -191,7 +191,7 @@ function towers(g,r,n,lit){
   if(h>38){const s=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),red);s.position.set(x,h+.4,z);g.add(s)}}
 }
 function kyoto(g,r){
- const pts=[];for(let i=0;i<450;i++){const [x,z]=ring(r,1.2,16);pts.push([x,z,9+r()*8,(r()-.5)*.1])}
+ const pts=[];for(let i=0;i<450;i++){const [x,z]=ring(r,1.6,16);pts.push([x,z,9+r()*8,(r()-.5)*.1])}
  g.add(inst(new THREE.CylinderGeometry(.09,.11,1,6),new THREE.MeshLambertMaterial({color:0x6f9a3f}),pts.length,(o,i)=>{const p=pts[i];o.position.set(p[0],p[2]/2,p[1]);o.scale.set(1,p[2],1);o.rotation.z=p[3]}));
  g.add(inst(new THREE.SphereGeometry(1,6,5),new THREE.MeshLambertMaterial({color:0x3f6b2a}),pts.length,(o,i)=>{const p=pts[i];o.position.set(p[0],p[2]-1.5,p[1]);o.scale.set(1.2,2.6,1.2)}));
  const moon=new THREE.Mesh(new THREE.SphereGeometry(7,24,16),new THREE.MeshBasicMaterial({color:0xfff2cf,fog:false}));moon.position.set(RX*.3,48,-90);g.add(moon);
@@ -201,7 +201,7 @@ function kyoto(g,r){
 }
 function tokyo(g,r){towers(g,r,90,.45)}
 function hokkaido(g,r){
- const pts=[];for(let i=0;i<280;i++){const [x,z]=ring(r,2.5,45);pts.push([x,z,9+r()*8])}
+ const pts=[];for(let i=0;i<280;i++){const [x,z]=ring(r,6,45);pts.push([x,z,9+r()*8])}
  g.add(inst(new THREE.ConeGeometry(1,1,7),new THREE.MeshLambertMaterial({color:0x1f3d2b}),pts.length,(o,i)=>{const [x,z,h]=pts[i];o.position.set(x,h/2+.6,z);o.scale.set(h*.28,h,h*.28)}));
  g.add(inst(new THREE.ConeGeometry(1,1,7),new THREE.MeshLambertMaterial({color:0xf4f8fc}),pts.length,(o,i)=>{const [x,z,h]=pts[i];o.position.set(x,.65+h*.725,z);o.scale.set(h*.2,h*.55,h*.2)}));
  const mm=new THREE.MeshBasicMaterial({color:0xaebccd,fog:false});
@@ -229,9 +229,9 @@ function osaka(g,r){
 }
 const THEMES={
  kyoto:{name:'Kyoto',sky:0x1b1530,fog:[16,60],hemi:[0xffe6c4,0x2a1c14,.6],lamp:[0xffc98a],lampI:.6,wall:0x8a7d68,floor:{wood:1},decor:kyoto},
- tokyo:{name:'Tokyo',sky:0x070a14,fog:[18,70],hemi:[0xcfdcff,0x101318,.5],lamp:[0xdfe8ff],lampI:.55,wall:0x4a4d52,floor:{color:0x23262b,rough:.2,metal:.4},decor:tokyo},
+ tokyo:{name:'Tokyo',sky:0x070a14,fog:[18,70],hemi:[0xcfdcff,0x101318,.5],lamp:[0xdfe8ff],lampI:.55,wall:0x4a4d52,floor:{color:0x3a3e45,rough:.2,metal:.4},decor:tokyo},
  hokkaido:{name:'Hokkaido',sky:0xcdd6e0,fog:[10,55],hemi:[0xffffff,0x9aa7b5,.85],lamp:[0xffffff],lampI:.3,wall:0x8c7f6c,floor:{color:0xeef3f8,rough:1,metal:0},decor:hokkaido},
- osaka:{name:'Osaka',sky:0x0a0612,fog:[16,60],hemi:[0xb9a6ff,0x140a18,.4],lamp:[0xff3fa4,0x3fd8ff],lampI:.8,wall:0x2a2630,floor:{color:0x15151a,rough:.22,metal:.5},decor:osaka},
+ osaka:{name:'Osaka',sky:0x0a0612,fog:[16,60],hemi:[0xb9a6ff,0x140a18,.4],lamp:[0xff3fa4,0x3fd8ff],lampI:.8,wall:0x2a2630,floor:{color:0x26262e,rough:.22,metal:.5},decor:osaka},
  gallery:{name:'Classic',sky:0x0d0c0b,fog:[14,34],hemi:[0xfff1dd,0x1a1410,.55],lamp:[0xffe2b8],lampI:.55,wall:0x3a3530,floor:{wood:1},ceil:1}
 };
 function applyTheme(){
